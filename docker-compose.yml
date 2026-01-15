@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # Database Tier
+  db:
+    image: mysql:8.0
+    container_name: foodfrenzy_db
+    environment:
+      - MYSQL_DATABASE=foodfrenzy
+      - MYSQL_ROOT_PASSWORD=3
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - food_network
+
+  # Backend Tier
+  app:
+    build: .
+    container_name: foodfrenzy_app
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/foodfrenzy?allowPublicKeyRetrieval=true&useSSL=false
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=3
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - food_network
+
+networks:
+  food_network:
+    driver: bridge
+
+volumes:
+  mysql_data:
